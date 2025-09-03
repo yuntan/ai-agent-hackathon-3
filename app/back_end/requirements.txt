@@ -1,0 +1,25 @@
+# Google Cloud Functions 必須パッケージ
+functions-framework==3.*
+
+# Webフレームワーク
+flask==3.*
+
+# Google Cloud クライアントライブラリ
+google-cloud-firestore==2.*
+google-cloud-storage==2.*
+google-cloud-logging==3.*
+
+# 開発・デバッグ用
+python-dotenv==1.*
+
+# テスト用
+pytest==7.*
+pytest-cov==4.*
+
+# リンター・フォーマッター
+flake8==6.*
+black==23.*
+
+# その他よく使用されるライブラリ
+requests==2.*
+pydantic==2.*
