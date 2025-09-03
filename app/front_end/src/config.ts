@@ -1,8 +1,24 @@
 // API設定ファイル
+
+// 環境の自動判定
+const getApiEndpoint = () => {
+  // 環境変数が設定されている場合はそれを優先
+  if (process.env.REACT_APP_API_ENDPOINT) {
+    return process.env.REACT_APP_API_ENDPOINT;
+  }
+  
+  // 開発環境の判定
+  if (process.env.NODE_ENV === 'development') {
+    return 'http://localhost:8080';
+  }
+  
+  // 本番環境（実際のCloud Functions URLに置き換えてください）
+  return 'https://asia-northeast1-your-project.cloudfunctions.net/analyze_csv';
+};
+
 export const API_CONFIG = {
-  // Google Cloud Functionsのエンドポイント
-  // 実際のAPIエンドポイントに置き換えてください
-  ANALYZE_ENDPOINT: process.env.REACT_APP_API_ENDPOINT || '/api/analyze',
+  // 環境に応じたエンドポイント
+  ANALYZE_ENDPOINT: getApiEndpoint(),
   
   // タイムアウト設定（ミリ秒）
   REQUEST_TIMEOUT: 300000, // 5分
