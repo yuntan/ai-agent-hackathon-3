@@ -53,7 +53,7 @@ def analyze_csv(request: Request):
     Returns:
         Response: JSON形式のレスポンス
     """
-    # CORS対応
+     # シンプルなCORS設定 - すべてのオリジンを許可（開発用）本番用はコメントアウトしている。CORSが必要なら元に戻す
     if request.method == 'OPTIONS':
         headers = {
             'Access-Control-Allow-Origin': '*',
@@ -84,6 +84,50 @@ def analyze_csv(request: Request):
             'error': 'Internal server error',
             'message': str(e)
         }), 500, headers
+    # # CORS対応 - Firebase Hostingのみからのアクセスを許可
+    # allowed_origins = [
+    #     'https://ai-agent-hackathon-3.web.app',
+    #     'https://ai-agent-hackathon-3.firebaseapp.com'
+    # ]
+    
+    # origin = request.headers.get('Origin')
+    # allowed_origin = origin if origin in allowed_origins else None
+    
+    # if request.method == 'OPTIONS':
+    #     # 許可されていないオリジンのプリフライトリクエストも拒否
+    #     if origin and not allowed_origin:
+    #         logger.warning(f"不正なオリジンからのOPTIONSリクエスト: {origin}")
+    #         return ('', 403)  # CORSヘッダーなしで拒否
+        
+    #     headers = {
+    #         'Access-Control-Allow-Origin': allowed_origin,  # 許可されたオリジンのみ
+    #         'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    #         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    #         'Access-Control-Max-Age': '3600'
+    #     }
+    #     return ('', 204, headers)
+    
+    # headers = {
+    #     'Access-Control-Allow-Origin': allowed_origin,  # 許可されたオリジンのみ
+    #     'Content-Type': 'application/json'
+    # }
+    
+    # # postのみ受付
+    # try:
+    #     if request.method == 'POST':
+    #         # 実際の処理
+    #         return handle_csv_analysis(request, headers)
+    #     else:
+    #         return jsonify({
+    #             'error': f'Method {request.method} not allowed'
+    #         }), 405, headers
+            
+    # except Exception as e:
+    #     logger.error(f"エラーが発生しました: {str(e)}")
+    #     return jsonify({
+    #         'error': 'Internal server error',
+    #         'message': str(e)
+    #     }), 500, headers
 
 
 def handle_csv_analysis(request: Request, headers: dict):

@@ -9,14 +9,14 @@
 #### Windows (PowerShell) の場合:
 ```powershell
 # PowerShellスクリプトを実行
-.\setup_venv.ps1
+.\scripts\setup_venv.ps1
 ```
 
 #### macOS/Linux の場合:
 ```bash
 # セットアップスクリプトを実行
-chmod +x setup_venv.sh
-./setup_venv.sh
+chmod +x scripts/setup_venv.sh
+./scripts/setup_venv.sh
 ```
 
 #### 手動セットアップ:
@@ -82,11 +82,18 @@ python main.py
 back_end/
 ├── main.py              # メインのCloud Function
 ├── requirements.txt     # Python依存関係
-├── setup_venv.bat      # Windows用セットアップスクリプト
-├── setup_venv.sh       # Unix用セットアップスクリプト
-├── .env.example        # 環境変数テンプレート
-├── .gitignore          # Git無視ファイル
-└── README.md           # このファイル
+├── domain/              # ドメインロジック
+│   ├── ai_service/      # AI関連サービス
+│   ├── analysis/        # CSV分析ロジック
+│   ├── csv_processor/   # CSVファイル処理
+│   ├── html/            # HTML生成
+│   └── storage/         # ストレージ操作
+├── scripts/             # 開発用スクリプト（ビルドに含まれない）
+│   ├── setup_venv.ps1   # Windows用セットアップスクリプト
+│   └── setup_venv.sh    # Unix用セットアップスクリプト
+├── .gcloudignore        # Cloud Functions デプロイ除外ファイル
+├── .gitignore           # Git無視ファイル
+└── README.md            # このファイル
 ```
 
 ## 📦 依存関係の管理
@@ -134,23 +141,90 @@ pytest --cov=.
 
 ### Google Cloud Functions へのデプロイ
 
-1. Google Cloud CLI のインストールと認証
-```bash
-# Google Cloud CLI のインストール（未インストールの場合）
-# https://cloud.google.com/sdk/docs/install
+#### 1. 事前準備
 
-# 認証
+##### Google Cloud CLI のセットアップ
+```powershell
+# Google Cloud CLI のインストール（未インストールの場合）
+# https://cloud.google.com/sdk/docs/install からダウンロード・インストール
+
+# 認証とプロジェクトの設定
 gcloud auth login
-gcloud config set project YOUR_PROJECT_ID
+gcloud config set project ai-agent-hackathon-3
+
+# 現在のプロジェクト確認
+gcloud config get-value project
 ```
 
-2. Cloud Functions へのデプロイ
-```bash
-gcloud functions deploy hello-world \
-    --runtime python311 \
-    --trigger-http \
-    --allow-unauthenticated \
-    --source .
+##### 必要なAPIの有効化（初回のみ）
+```powershell
+# Cloud Functions API を有効化
+gcloud services enable cloudfunctions.googleapis.com
+
+# Cloud Build API を有効化
+gcloud services enable cloudbuild.googleapis.com
+
+# Cloud Storage API を有効化
+gcloud services enable storage.googleapis.com
+```
+
+#### 2. Cloud Functions へのデプロイ
+
+##### 初回デプロイ・再デプロイ共通
+```powershell
+# back_endディレクトリで実行
+# 1st gen Cloud Functions として認証なしでデプロイ
+gcloud functions deploy analyze-csv --runtime python311 --trigger-http --source . --entry-point analyze_csv --memory 512MB --timeout 540s --region asia-northeast1 --allow-unauthenticated --no-gen2
+```
+
+**重要な設定**:
+- `--allow-unauthenticated`: 認証なしでアクセス可能（CORS設定でセキュリティ制御）
+- `--no-gen2`: 1st gen Cloud Functions を使用（権限エラー回避）
+
+#### 3. セキュリティ設定
+
+**CORS設定による制限**:
+- Firebase Hostingドメインからのみアクセス可能
+- 許可されたドメイン:
+  - `https://ai-agent-hackathon-3.web.app`
+  - `https://ai-agent-hackathon-3.firebaseapp.com`
+- 他のドメインからのアクセスは403エラーで拒否
+
+#### 4. デプロイ確認
+
+```powershell
+# デプロイされた関数の確認
+gcloud functions describe analyze-csv --region=asia-northeast1
+
+# IAM権限の確認
+gcloud functions get-iam-policy analyze-csv --region=asia-northeast1
+
+# ログの確認
+gcloud functions logs read analyze-csv --region=asia-northeast1
+```
+
+#### 5. デプロイ完了後のURL
+
+```
+https://asia-northeast1-ai-agent-hackathon-3.cloudfunctions.net/analyze-csv
+```
+
+**重要**: このURLは誰でもアクセス可能ですが、CORS設定により**ブラウザからはFirebase Hostingドメインからのみ**アクセス可能です。
+
+#### 6. 既存関数がある場合のトラブルシューティング
+
+2nd gen関数が既に存在する場合、以下のエラーが発生します：
+```
+function already exists under '2nd gen' environment
+```
+
+この場合は、既存関数を削除してから再デプロイしてください：
+```powershell
+# 既存関数を削除
+gcloud functions delete analyze-csv --region=asia-northeast1
+
+# 1st genで再デプロイ
+gcloud functions deploy analyze-csv --runtime python311 --trigger-http --source . --entry-point analyze_csv --memory 512MB --timeout 540s --region asia-northeast1 --allow-unauthenticated --no-gen2
 ```
 
 ## 🧪 ローカルテスト方法

@@ -12,8 +12,8 @@ const getApiEndpoint = () => {
     return 'http://localhost:8080';
   }
   
-  // 本番環境（実際のCloud Functions URLに置き換えてください）
-  return 'https://asia-northeast1-your-project.cloudfunctions.net/analyze_csv';
+  // 本番環境
+  return 'https://asia-northeast1-ai-agent-hackathon-3.cloudfunctions.net/analyze-csv';
 };
 
 export const API_CONFIG = {
