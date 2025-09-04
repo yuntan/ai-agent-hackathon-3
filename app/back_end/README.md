@@ -89,6 +89,27 @@ back_end/
 └── README.md           # このファイル
 ```
 
+## 📦 依存関係の管理
+
+### 依存関係のインストール・更新
+
+```bash
+# requirements.txtに基づいて依存関係をインストール
+pip install -r requirements.txt
+
+# 既存のパッケージもアップグレード
+pip install -r requirements.txt --upgrade
+```
+
+### ModuleNotFoundError が発生した場合
+
+1. **仮想環境が有効化されているか確認**（プロンプトに `(venv)` が表示されているか）
+
+2. **依存関係を再インストール**
+```bash
+pip install -r requirements.txt --upgrade
+```
+
 ## 🛠 開発
 
 ### コードフォーマット

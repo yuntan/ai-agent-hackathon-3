@@ -7,11 +7,39 @@ from flask import Request, jsonify
 import logging
 import os
 from datetime import datetime
-import uuid
+
+# 環境変数の読み込み（ローカル開発用のみ）
+# Cloud Functions実行環境では FUNCTION_TARGET 環境変数が自動設定される
+if not os.environ.get("FUNCTION_TARGET"):
+    # ローカル開発環境でのみ.envファイルを読み込み
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()  # .envファイルから環境変数を読み込み
+    except ImportError:
+        # python-dotenvがインストールされていない場合はスキップ
+        pass
+
+# ローカル開発用のデフォルト設定
+if not os.environ.get("FUNCTION_TARGET") and not os.environ.get("GOOGLE_CLOUD_PROJECT"):
+    # ローカル開発環境でのみ警告を表示
+    print("警告: GOOGLE_CLOUD_PROJECT環境変数が設定されていません。")
+    print(".envファイルを作成してGoogle CloudプロジェクトIDを設定してください。")
+
+# ドメインロジック
+from domain.analysis.csv_analyzer import CSVAnalyzer
+from domain.html.html_generator import HTMLGenerator
+from domain.storage.storage_uploader import StorageUploader
 
 # ログ設定
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# 環境変数の確認
+project_id = os.environ.get("GOOGLE_CLOUD_PROJECT")
+if project_id:
+    logger.info(f"Google Cloud プロジェクトID: {project_id}")
+else:
+    logger.warning("GOOGLE_CLOUD_PROJECT環境変数が設定されていません")
 
 
 @functions_framework.http
@@ -84,19 +112,69 @@ def handle_csv_analysis(request: Request, headers: dict):
         
         logger.info(f"分析プロンプト: {prompt}")
         
-        # 仮の分析処理（実際にはここでCSV分析を行う）
-        analysis_id = str(uuid.uuid4())
-        mock_result_url = f"https://example.com/analysis-results/{analysis_id}"
+        # ステップ2: ドメインサービスの初期化
+        logger.info("ステップ2: ドメインサービスの初期化を開始")
+        try:
+            analyzer = CSVAnalyzer()
+            logger.info("CSVAnalyzer初期化完了 ✓")
+        except Exception as e:
+            logger.error(f"CSVAnalyzer初期化エラー: {str(e)}")
+            raise Exception(f"CSV分析サービスの初期化に失敗しました: {str(e)}")
+            
+        try:
+            html_generator = HTMLGenerator()
+            logger.info("HTMLGenerator初期化完了 ✓")
+        except Exception as e:
+            logger.error(f"HTMLGenerator初期化エラー: {str(e)}")
+            raise Exception(f"HTML生成サービスの初期化に失敗しました: {str(e)}")
+            
+        try:
+            storage_uploader = StorageUploader()
+            logger.info("StorageUploader初期化完了 ✓")
+        except Exception as e:
+            logger.error(f"StorageUploader初期化エラー: {str(e)}")
+            raise Exception(f"ストレージサービスの初期化に失敗しました: {str(e)}")
+            
+        logger.info("ステップ2: ドメインサービスの初期化完了 ✓")
         
-        # 仮のレスポンス
+        # ステップ3: CSV分析
+        logger.info("ステップ3: CSV分析を開始")
+        try:
+            analysis_result = analyzer.analyze_csv(csv_file, prompt)
+            logger.info("ステップ3: CSV分析完了 ✓")
+        except Exception as e:
+            logger.error(f"CSV分析エラー: {str(e)}")
+            raise Exception(f"CSV分析処理に失敗しました: {str(e)}")
+        
+        # ステップ4: HTML生成
+        logger.info("ステップ4: HTML生成を開始")
+        try:
+            html_content = html_generator.generate_html(analysis_result)
+            logger.info(f"ステップ4: HTML生成完了 ✓ (サイズ: {len(html_content)} 文字)")
+        except Exception as e:
+            logger.error(f"HTML生成エラー: {str(e)}")
+            raise Exception(f"HTML生成処理に失敗しました: {str(e)}")
+        
+        # ステップ5: Storage へのアップロード
+        logger.info("ステップ5: ストレージへのアップロードを開始")
+        try:
+            result_url = storage_uploader.upload_html(html_content)
+            if not result_url:
+                raise Exception("アップロード結果のURLが取得できませんでした")
+            logger.info(f"ステップ5: ストレージアップロード完了 ✓ (URL: {result_url})")
+        except Exception as e:
+            logger.error(f"ストレージアップロードエラー: {str(e)}")
+            raise Exception(f"HTMLのアップロードに失敗しました: {str(e)}")
+        
+        # レスポンス
         response_data = {
             'status': 'success',
             'message': '分析が完了しました',
-            'url': mock_result_url,
+            'url': result_url,
             'timestamp': datetime.now().isoformat()
         }
         
-        logger.info(f"分析完了: {analysis_id}")
+        logger.info("=== 全ての処理が正常に完了しました ===")
         return jsonify(response_data), 200, headers
         
     except Exception as e:
