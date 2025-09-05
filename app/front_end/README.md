@@ -19,10 +19,6 @@ CSVファイルをアップロードして、AIによるデータ分析を実行
 1. プロジェクトルートに `.env` ファイルを作成
 2. Google Cloud Functions のAPIエンドポイントを設定：
 
-```env
-REACT_APP_API_ENDPOINT=https://your-region-your-project.cloudfunctions.net/analyze-data
-```
-
 ### API仕様
 
 **エンドポイント:** `POST /api/analyze`
@@ -106,14 +102,3 @@ You don't have to ever use `eject`. The curated feature set is suitable for smal
 npm run build
 firebase deploy
 ```
-
-### 注意事項
-
-- デプロイ前に必ず `.env` ファイルで `REACT_APP_API_ENDPOINT` が設定されていることを確認してください
-- CORS設定がバックエンドAPI側で適切に設定されていることを確認してください
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).

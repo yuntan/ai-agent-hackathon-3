@@ -41,6 +41,11 @@ pip install -r requirements.txt
 cp .env.example .env
 
 # .env ファイルを編集して適切な値を設定
+# Google Cloud プロジェクト設定
+GOOGLE_CLOUD_PROJECT=<プロジェクトID>
+
+# ローカル開発用設定
+FUNCTION_TARGET=<関数名>
 ```
 
 ### 3. ローカル開発サーバーの起動
@@ -170,141 +175,22 @@ gcloud services enable storage.googleapis.com
 
 #### 2. Cloud Functions へのデプロイ
 
-##### 初回デプロイ・再デプロイ共通
-```powershell
-# back_endディレクトリで実行
-# 1st gen Cloud Functions として認証なしでデプロイ
-gcloud functions deploy analyze-csv --runtime python311 --trigger-http --source . --entry-point analyze_csv --memory 512MB --timeout 540s --region asia-northeast1 --allow-unauthenticated --no-gen2
-```
-
-**重要な設定**:
-- `--allow-unauthenticated`: 認証なしでアクセス可能（CORS設定でセキュリティ制御）
-- `--no-gen2`: 1st gen Cloud Functions を使用（権限エラー回避）
-
-#### 3. セキュリティ設定
-
-**CORS設定による制限**:
-- Firebase Hostingドメインからのみアクセス可能
-- 許可されたドメイン:
-  - `https://ai-agent-hackathon-3.web.app`
-  - `https://ai-agent-hackathon-3.firebaseapp.com`
-- 他のドメインからのアクセスは403エラーで拒否
-
-#### 4. デプロイ確認
-
-```powershell
-# デプロイされた関数の確認
-gcloud functions describe analyze-csv --region=asia-northeast1
-
-# IAM権限の確認
-gcloud functions get-iam-policy analyze-csv --region=asia-northeast1
-
-# ログの確認
-gcloud functions logs read analyze-csv --region=asia-northeast1
-```
-
-#### 5. デプロイ完了後のURL
-
-```
-https://asia-northeast1-ai-agent-hackathon-3.cloudfunctions.net/analyze-csv
-```
-
-**重要**: このURLは誰でもアクセス可能ですが、CORS設定により**ブラウザからはFirebase Hostingドメインからのみ**アクセス可能です。
-
-#### 6. 既存関数がある場合のトラブルシューティング
-
-2nd gen関数が既に存在する場合、以下のエラーが発生します：
-```
-function already exists under '2nd gen' environment
-```
-
-この場合は、既存関数を削除してから再デプロイしてください：
+##### 再デプロイ
 ```powershell
 # 既存関数を削除
 gcloud functions delete analyze-csv --region=asia-northeast1
 
-# 1st genで再デプロイ
-gcloud functions deploy analyze-csv --runtime python311 --trigger-http --source . --entry-point analyze_csv --memory 512MB --timeout 540s --region asia-northeast1 --allow-unauthenticated --no-gen2
+# 2nd genで再デプロイ
 ```
+gcloud functions deploy analyze-csv --gen2 --runtime=python311 --region=asia-northeast1 --source=. --entry-point=analyze_csv --trigger-http --memory=512Mi --timeout=540s
 
 ## 🧪 ローカルテスト方法
 
 サーバーが起動したら、以下の方法でテストできます：
 
 ### ブラウザでのテスト
+python main.py を実行でサーバー起動
 ブラウザで `http://localhost:8080` にアクセスしてGETリクエストをテスト
-
-### PowerShell でのテスト（新しいウィンドウで実行）
-
-**GET リクエスト:**
-```powershell
-Invoke-RestMethod -Uri "http://localhost:8080" -Method Get
-```
-
-**POST リクエスト:**
-```powershell
-$body = @{
-    name = "テストユーザー"
-    data = "サンプルデータ"
-} | ConvertTo-Json
-
-Invoke-RestMethod -Uri "http://localhost:8080" -Method Post -Body $body -ContentType "application/json"
-```
-
-### curl でのテスト（WSL/Git Bash使用時）
-
-**GET リクエスト:**
-```bash
-curl http://localhost:8080
-```
-
-**POST リクエスト:**
-```bash
-curl -X POST http://localhost:8080 \
-  -H "Content-Type: application/json" \
-  -d '{"name": "テストユーザー", "data": "サンプルデータ"}'
-```
-
-## 📊 API エンドポイント
-
-### GET /
-基本的なヘルスチェックエンドポイント
-
-**レスポンス例:**
-```json
-{
-    "message": "Hello from Google Cloud Functions!",
-    "timestamp": "2024-01-01T12:00:00.000000",
-    "method": "GET",
-    "environment": "local",
-    "query_params": {}
-}
-```
-
-### POST /
-データを受信して処理するエンドポイント
-
-**リクエスト例:**
-```json
-{
-    "name": "test",
-    "data": "sample"
-}
-```
-
-**レスポンス例:**
-```json
-{
-    "message": "POST request processed successfully",
-    "timestamp": "2024-01-01T12:00:00.000000",
-    "method": "POST",
-    "received_data": {
-        "name": "test",
-        "data": "sample"
-    },
-    "environment": "local"
-}
-```
 
 ## 🔧 トラブルシューティング
 
@@ -320,7 +206,3 @@ curl -X POST http://localhost:8080 \
 3. **ポート8080が使用中**
    - 他のプロセスがポートを使用している可能性があります
    - `main.py` の最後の行でポート番号を変更してください
-
-## 📝 ライセンス
-
-このプロジェクトはMITライセンスの下で公開されています。
