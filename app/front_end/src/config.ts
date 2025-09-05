@@ -9,7 +9,7 @@ const getApiEndpoint = () => {
   
   // 開発環境の判定
   if (process.env.NODE_ENV === 'development') {
-    return 'http://localhost:8080';
+    return 'http://localhost:8080/analyze_csv';
   }
   
   // 本番環境

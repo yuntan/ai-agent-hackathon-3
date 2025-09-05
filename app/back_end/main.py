@@ -53,7 +53,11 @@ def analyze_csv(request: Request):
     Returns:
         Response: JSON形式のレスポンス
     """
-     # シンプルなCORS設定 - すべてのオリジンを許可（開発用）本番用はコメントアウトしている。CORSが必要なら元に戻す
+
+    # CORS対応を完全に無効化（テスト用）
+    # ⚠️ 本番環境では必ずセキュアなCORS設定に戻すこと！
+    logger.info("⚠️ CORS制限を無効化してテスト中")
+    
     if request.method == 'OPTIONS':
         headers = {
             'Access-Control-Allow-Origin': '*',
@@ -64,8 +68,8 @@ def analyze_csv(request: Request):
         return ('', 204, headers)
     
     headers = {
-        'Access-Control-Allow-Origin': '*',
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*'
     }
     
     # postのみ受付
@@ -84,50 +88,6 @@ def analyze_csv(request: Request):
             'error': 'Internal server error',
             'message': str(e)
         }), 500, headers
-    # # CORS対応 - Firebase Hostingのみからのアクセスを許可
-    # allowed_origins = [
-    #     'https://ai-agent-hackathon-3.web.app',
-    #     'https://ai-agent-hackathon-3.firebaseapp.com'
-    # ]
-    
-    # origin = request.headers.get('Origin')
-    # allowed_origin = origin if origin in allowed_origins else None
-    
-    # if request.method == 'OPTIONS':
-    #     # 許可されていないオリジンのプリフライトリクエストも拒否
-    #     if origin and not allowed_origin:
-    #         logger.warning(f"不正なオリジンからのOPTIONSリクエスト: {origin}")
-    #         return ('', 403)  # CORSヘッダーなしで拒否
-        
-    #     headers = {
-    #         'Access-Control-Allow-Origin': allowed_origin,  # 許可されたオリジンのみ
-    #         'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    #         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    #         'Access-Control-Max-Age': '3600'
-    #     }
-    #     return ('', 204, headers)
-    
-    # headers = {
-    #     'Access-Control-Allow-Origin': allowed_origin,  # 許可されたオリジンのみ
-    #     'Content-Type': 'application/json'
-    # }
-    
-    # # postのみ受付
-    # try:
-    #     if request.method == 'POST':
-    #         # 実際の処理
-    #         return handle_csv_analysis(request, headers)
-    #     else:
-    #         return jsonify({
-    #             'error': f'Method {request.method} not allowed'
-    #         }), 405, headers
-            
-    # except Exception as e:
-    #     logger.error(f"エラーが発生しました: {str(e)}")
-    #     return jsonify({
-    #         'error': 'Internal server error',
-    #         'message': str(e)
-    #     }), 500, headers
 
 
 def handle_csv_analysis(request: Request, headers: dict):
@@ -135,26 +95,67 @@ def handle_csv_analysis(request: Request, headers: dict):
     logger.info("CSV分析リクエストを受信しました")
     
     try:
-        # ファイルとプロンプトの取得
-        csv_file = request.files.get('csvFile')
-        prompt = request.form.get('prompt')
+        # Content-Typeに応じて処理を分岐
+        content_type = request.headers.get('Content-Type', '')
+        logger.info(f"Content-Type: {content_type}")
         
-        # バリデーション
-        if not csv_file:
-            return jsonify({
-                'error': 'CSVファイルが提供されていません'
-            }), 400, headers
+        if 'application/json' in content_type:
+            # JSON形式の場合
+            json_data = request.get_json()
+            if not json_data:
+                return jsonify({
+                    'error': 'JSONデータが提供されていません'
+                }), 400, headers
+                
+            csv_data_string = json_data.get('csvData')
+            prompt = json_data.get('prompt')
             
-        if not prompt:
-            return jsonify({
-                'error': 'プロンプトが提供されていません'
-            }), 400, headers
+            # バリデーション
+            if not csv_data_string:
+                return jsonify({
+                    'error': 'csvDataが提供されていません'
+                }), 400, headers
+                
+            if not prompt:
+                return jsonify({
+                    'error': 'promptが提供されていません'
+                }), 400, headers
+                
+            # CSV文字列からFileStorage風オブジェクトを作成
+            from io import StringIO, BytesIO
+            from werkzeug.datastructures import FileStorage
             
-        # ファイル情報のログ出力
-        logger.info(f"受信ファイル: {csv_file.filename}, サイズ: {len(csv_file.read())} bytes")
-        csv_file.seek(0)  # ファイルポインタをリセット
-        
-        logger.info(f"分析プロンプト: {prompt}")
+            csv_bytes = csv_data_string.encode('utf-8')
+            csv_file = FileStorage(
+                stream=BytesIO(csv_bytes),
+                filename="test.csv",
+                content_type="text/csv"
+            )
+            
+            logger.info(f"JSON形式のCSVデータ: {len(csv_data_string)} 文字")
+            logger.info(f"分析プロンプト: {prompt}")
+            
+        else:
+            # multipart/form-data形式の場合（既存の処理）
+            csv_file = request.files.get('csvFile')
+            prompt = request.form.get('prompt')
+            
+            # バリデーション
+            if not csv_file:
+                return jsonify({
+                    'error': 'CSVファイルが提供されていません'
+                }), 400, headers
+                
+            if not prompt:
+                return jsonify({
+                    'error': 'プロンプトが提供されていません'
+                }), 400, headers
+                
+            # ファイル情報のログ出力
+            logger.info(f"受信ファイル: {csv_file.filename}, サイズ: {len(csv_file.read())} bytes")
+            csv_file.seek(0)  # ファイルポインタをリセット
+            
+            logger.info(f"分析プロンプト: {prompt}")
         
         # ステップ2: ドメインサービスの初期化
         logger.info("ステップ2: ドメインサービスの初期化を開始")
