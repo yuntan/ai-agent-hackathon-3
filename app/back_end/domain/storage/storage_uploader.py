@@ -64,6 +64,8 @@ class StorageUploader:
                 analysis_id = str(uuid.uuid4())
                 file_name = f"analysis-results/{analysis_id}/index.html"
                 logger.info(f"サブステップ5.1: ファイル名生成完了 ✓ (ID: {analysis_id})")
+                # 分析IDを保存して後でプロンプト保存で使用
+                self.current_analysis_id = analysis_id
             except Exception as e:
                 logger.error(f"ファイル名生成エラー: {str(e)}")
                 raise Exception(f"ファイル名の生成に失敗しました: {str(e)}")
@@ -111,6 +113,65 @@ class StorageUploader:
         except Exception as e:
             logger.error(f"HTMLアップロード中にエラー: {str(e)}")
             return None
+    
+    def upload_prompt(self, prompt: str, analysis_id: Optional[str] = None) -> bool:
+        """
+        プロンプトをGoogle Cloud Storageにアップロードする
+        HTMLと同じフォルダに保存される
+        
+        Args:
+            prompt: 保存するプロンプトの内容
+            analysis_id: 分析ID（Noneの場合は現在の分析IDを使用、upload_html実行後なら自動で同じフォルダに保存）
+            
+        Returns:
+            bool: アップロード成功時True、失敗時False
+        """
+        logger.info("プロンプトのアップロードを開始します")
+        
+        try:
+            # 分析IDの決定
+            if not analysis_id:
+                analysis_id = getattr(self, 'current_analysis_id', None)
+                if not analysis_id:
+                    logger.error("分析IDが指定されておらず、現在の分析IDも見つかりません。upload_html()を先に実行するか、analysis_idを指定してください。")
+                    return False
+            
+            # ファイル名の生成
+            file_name = f"analysis-results/{analysis_id}/prompt.txt"
+            logger.info(f"プロンプトファイル名: {file_name}")
+            
+            # バケットの取得
+            bucket = self._get_or_create_bucket()
+            if not bucket:
+                logger.error("バケットの取得に失敗しました")
+                return False
+            
+            # プロンプトファイルをアップロード
+            blob = bucket.blob(file_name)
+            
+            # タイムスタンプ付きでプロンプトを保存
+            from datetime import datetime
+            prompt_with_metadata = f"""保存日時: {datetime.now().isoformat()}
+分析ID: {analysis_id}
+
+=== ユーザープロンプト ===
+{prompt}
+"""
+            
+            blob.upload_from_string(
+                prompt_with_metadata,
+                content_type='text/plain; charset=utf-8'
+            )
+            
+            logger.info(f"プロンプト保存完了 ✓ (サイズ: {len(prompt_with_metadata)} 文字)")
+            return True
+            
+        except GoogleCloudError as e:
+            logger.error(f"Google Cloud Storage エラー (プロンプト保存): {str(e)}")
+            return False
+        except Exception as e:
+            logger.error(f"プロンプト保存中にエラー: {str(e)}")
+            return False
     
     def _get_or_create_bucket(self) -> Optional[storage.Bucket]:
         """

@@ -211,6 +211,17 @@ def handle_csv_analysis(request: Request, headers: dict):
             logger.error(f"ストレージアップロードエラー: {str(e)}")
             raise Exception(f"HTMLのアップロードに失敗しました: {str(e)}")
         
+        # ステップ6: プロンプトの保存
+        logger.info("ステップ6: プロンプトの保存を開始")
+        try:
+            prompt_saved = storage_uploader.upload_prompt(prompt)
+            if prompt_saved:
+                logger.info("ステップ6: プロンプト保存完了 ✓")
+            else:
+                logger.warning("ステップ6: プロンプト保存に失敗しましたが、処理を続行します")
+        except Exception as e:
+            logger.warning(f"プロンプト保存エラー (分析用の保存のため、処理は続行します): {str(e)}")
+        
         # レスポンス
         response_data = {
             'status': 'success',
