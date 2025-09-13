@@ -195,6 +195,20 @@ body {
   }
 }
 
+/* Privacy Notice */
+.privacy-notice {
+  background: #fff3cd;
+  color: #856404;
+  padding: 10px 15px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  border-left: 4px solid #ffc107;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Error Message */
 .error-message {
   background: #ffe6e6;

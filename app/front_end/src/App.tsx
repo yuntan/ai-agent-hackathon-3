@@ -153,6 +153,9 @@ function App() {
                   className="prompt-textarea"
                   rows={6}
                 />
+                <div className="privacy-notice">
+                  ⚠️ 入力されたプロンプトのテキストは分析処理のために保存されます。CSVデータは保存されません。
+                </div>
               </div>
 
               {state.error && (
