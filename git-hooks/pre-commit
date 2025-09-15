@@ -4,7 +4,7 @@
 # This hook scans the staged changes for potential secrets, API keys, passwords, etc.
 #
 
-set -e
+# set -e
 
 # Colors for output
 RED='\033[0;31m'
