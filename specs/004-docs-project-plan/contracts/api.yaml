@@ -1,0 +1,41 @@
+openapi: 3.0.0
+info:
+  title: YouTubeLM API
+  version: 1.0.0
+paths:
+  /analyze:
+    post:
+      summary: Analyze a YouTube video and generate a web page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                youtube_url:
+                  type: string
+                  format: url
+                style:
+                  type: string
+              required:
+                - youtube_url
+                - style
+      responses:
+        '200':
+          description: Analysis started, streaming progress via SSE.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                example: "event: message\ndata: {\"status\": \"processing transcript...\"}\n\n"
+        '201':
+          description: Analysis complete, returns the URL of the generated page.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  gcs_url:
+                    type: string
+                    format: url
