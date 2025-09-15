@@ -1,8 +1,8 @@
 from flask import Flask, request, Response
-from app.back_end.src.domain.youtube import get_youtube_metadata
-from app.back_end.src.domain.transcript import get_transcript
-from app.back_end.src.domain.ai_service import generate_markdown, generate_html
-from app.back_end.src.domain.storage import upload_html
+from ..domain.youtube import get_youtube_metadata
+from ..domain.transcript import get_transcript
+from ..domain.ai_service import generate_markdown, generate_html
+from ..domain.storage import upload_html
 import json
 
 app = Flask(__name__)

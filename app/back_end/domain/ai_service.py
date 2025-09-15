@@ -1,8 +1,15 @@
-import google.generativeai as genai
 import os
 
-genai.configure(api_key=os.environ["GEMINI_API_KEY"])
-model = genai.GenerativeModel('gemini-1.5-flash')
+import vertexai
+from vertexai.generative_models import GenerativeModel
+
+# Vertex AI 初期化とモデルの用意
+_project_id = os.environ.get("GOOGLE_CLOUD_PROJECT")
+_location = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
+_model_name = os.environ.get("GEMINI_MODEL", "gemini-2.5-pro")
+
+if _project_id:
+    vertexai.init(project=_project_id, location=_location)
 
 def generate_markdown(metadata: dict, transcript: str) -> str:
     prompt = f"""
@@ -15,7 +22,7 @@ def generate_markdown(metadata: dict, transcript: str) -> str:
 
     Based on the above information, generate a concise and informative summary of the video in Markdown format.
     """
-    response = model.generate_content(prompt)
+    response = GenerativeModel(_model_name).generate_content(prompt)
     return response.text
 
 def generate_html(markdown: str, style: str) -> str:
@@ -33,5 +40,5 @@ def generate_html(markdown: str, style: str) -> str:
 
     HTML:
     """
-    response = model.generate_content(prompt)
+    response = GenerativeModel(_model_name).generate_content(prompt)
     return response.text

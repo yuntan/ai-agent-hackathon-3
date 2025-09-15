@@ -28,4 +28,3 @@ yt-dlp
 
 # AI and machine learning
 google-cloud-aiplatform==1.*
-google-generativeai==0.*

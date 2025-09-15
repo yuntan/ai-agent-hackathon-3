@@ -26,9 +26,16 @@ if not os.environ.get("FUNCTION_TARGET") and not os.environ.get("GOOGLE_CLOUD_PR
     print(".envファイルを作成してGoogle CloudプロジェクトIDを設定してください。")
 
 # ドメインロジック
-from domain.analysis.csv_analyzer import CSVAnalyzer
-from domain.html.html_generator import HTMLGenerator
-from domain.storage.storage_uploader import StorageUploader
+# from domain.analysis.csv_analyzer import CSVAnalyzer
+# from domain.html.html_generator import HTMLGenerator
+# from domain.storage.storage_uploader import StorageUploader
+from domain.youtube import get_youtube_metadata
+from domain.transcript import get_transcript
+from domain.ai_service import generate_markdown, generate_html
+from domain.storage import upload_html
+import json
+from flask import Response
+
 
 # ログ設定
 logging.basicConfig(level=logging.INFO)
@@ -43,6 +50,38 @@ else:
 
 
 @functions_framework.http
+def analyze(request: Request):
+    data = request.get_json()
+    youtube_url = data.get('youtube_url')
+    style = data.get('style')
+
+    def generate():
+        yield "event: message\ndata: " + json.dumps({"status": "Fetching metadata..."}) + "\n\n"
+        metadata = get_youtube_metadata(youtube_url)
+        if not metadata:
+            yield "event: error\ndata: " + json.dumps({"error": "Failed to fetch metadata."}) + "\n\n"
+            return
+
+        yield "event: message\ndata: " + json.dumps({"status": "Fetching transcript..."}) + "\n\n"
+        transcript = get_transcript(youtube_url)
+        if not transcript:
+            yield "event: error\ndata: " + json.dumps({"error": "Failed to fetch transcript."}) + "\n\n"
+            return
+
+        yield "event: message\ndata: " + json.dumps({"status": "Generating summary..."}) + "\n\n"
+        markdown = generate_markdown(metadata, transcript)
+
+        yield "event: message\ndata: " + json.dumps({"status": "Generating web page..."}) + "\n\n"
+        html_content = generate_html(markdown, style)
+
+        yield "event: message\ndata: " + json.dumps({"status": "Uploading to cloud..."}) + "\n\n"
+        gcs_url = upload_html(html_content)
+
+        yield "event: done\ndata: " + json.dumps({"url": gcs_url}) + "\n\n"
+
+    return Response(generate(), mimetype='text/event-stream')
+
+
 def analyze_csv(request: Request):
     """
     CSVファイル分析API エントリーポイント
@@ -243,7 +282,7 @@ def handle_csv_analysis(request: Request, headers: dict):
 
 if __name__ == "__main__":
     # ローカル開発用
-    os.environ["FUNCTION_TARGET"] = "analyze_csv"
+    os.environ["FUNCTION_TARGET"] = "analyze"
     
-    app = functions_framework.create_app("analyze_csv")
+    app = functions_framework.create_app("analyze")
     app.run(debug=True, port=8080, host='0.0.0.0')
