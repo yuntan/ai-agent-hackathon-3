@@ -28,3 +28,25 @@ gantt
     Zenn記事作成            :c2, after s3, 4d
     デモ動画作成            :c3, after s3, 4d
 ```
+
+## セキュリティ
+
+### Pre-commit Hook
+
+このプロジェクトには、Gemini CLIを使用した機密情報検出のpre-commit hookが実装されています。
+
+**機能：**
+- Gemini AIによる機密情報の自動検出
+- パターンマッチングによるバックアップ検出
+- APIキー、トークン、データベース接続文字列などの検出
+- 多層防御によるセキュリティ強化
+
+**使用方法：**
+- 通常のコミット時に自動実行されます
+- チェックを一時的にスキップする場合：`git commit --no-verify`
+
+**設定方法：**
+```bash
+# git hooksディレクトリを使用するように設定
+git config core.hooksPath git-hooks/
+```
