@@ -1,4 +1,55 @@
-# プロジェクト名未定
+# YouTubeLM
+
+YouTubeのURLを入力しスタイルを選択するだけで、動画の内容を分析し要点をまとめた見やすく映えるWebページを自動生成するAIエージェント。
+
+## 使い方
+
+### バックエンド (Flask)
+
+1. **バックエンドディレクトリに移動**:
+   ```bash
+   cd app/back_end
+   ```
+
+2. **仮想環境の作成と有効化**:
+   ```bash
+   # For macOS/Linux
+   python3 -m venv venv
+   source venv/bin/activate
+
+   # For Windows
+   python -m venv venv
+   venv\Scripts\activate
+   ```
+
+3. **依存関係のインストール**:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **開発サーバーの起動**:
+   ```bash
+   python main.py
+   ```
+   バックエンドは `http://localhost:8080` で起動します。
+
+### フロントエンド (Next.js)
+
+1. **フロントエンドディレクトリに移動**:
+   ```bash
+   cd app/front_end
+   ```
+
+2. **依存関係のインストール**:
+   ```bash
+   npm install
+   ```
+
+3. **開発サーバーの起動**:
+   ```bash
+   npm run dev
+   ```
+   フロントエンドは `http://localhost:3000` で起動します。
 
 ## スケジュール
 
