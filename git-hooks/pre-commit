@@ -63,6 +63,14 @@ SENSITIVE_PATTERNS=(
     "token\\s*=\\s*['\"][^'\"]+['\"]"         # Token assignments
     "api[_-]?key\\s*=\\s*['\"][^'\"]+['\"]"   # API key assignments
     
+    # Backend URLs (Production endpoints that should use environment variables)
+    "https://[a-z0-9-]+\\.cloudfunctions\\.net/[a-z0-9-]+"  # Google Cloud Functions URLs
+    "https://[a-z0-9-]+\\.run\\.app"                          # Google Cloud Run URLs
+    "https://[a-z0-9-]+\\.herokuapp\\.com"                   # Heroku app URLs
+    "https://[a-z0-9-]+\\.vercel\\.app"                      # Vercel deployment URLs
+    "https://[a-z0-9-]+\\.netlify\\.app"                     # Netlify deployment URLs
+    "https://api\\.[a-z0-9-]+\\.com"                           # API endpoints
+    
     # Private keys
     "\\-\\-\\-\\-\\-BEGIN [A-Z ]+PRIVATE KEY\\-\\-\\-\\-\\-"     # Private key headers
     "\\-\\-\\-\\-\\-BEGIN RSA PRIVATE KEY\\-\\-\\-\\-\\-"        # RSA private keys
@@ -95,6 +103,7 @@ GEMINI_PROMPT="以下のgit diffの内容を分析し、機密情報や漏洩リ
 特に以下の項目に注意してください：
 - APIキー、トークン、パスワード（sk-xxx, ghp_xxx, AIza等の形式）
 - データベース接続文字列
+- 本番環境のバックエンドURL（cloudfunctions.net、run.app、herokuapp.com等）
 - 暗号化キー、証明書
 - 個人情報（メールアドレス、電話番号）
 - その他の機密データ
@@ -146,8 +155,9 @@ if echo "$ANALYSIS_RESULT" | grep -qi "^SENSITIVE"; then
     echo ""
     echo -e "${YELLOW}対処方法:${NC}"
     echo "1. 指摘された機密情報を削除または環境変数に移動してください"
-    echo "2. .gitignore に機密ファイルを追加してください"
-    echo "3. 修正後に再度コミットを試行してください"
+    echo "2. バックエンドURLは環境変数 REACT_APP_API_ENDPOINT で設定してください"
+    echo "3. .gitignore に機密ファイルを追加してください"
+    echo "4. 修正後に再度コミットを試行してください"
     echo ""
     echo -e "${BLUE}機密情報チェックを一時的にスキップする場合:${NC}"
     echo "git commit --no-verify"
