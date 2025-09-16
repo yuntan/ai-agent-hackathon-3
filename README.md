@@ -37,7 +37,7 @@ YouTubeのURLを入力しスタイルを選択するだけで、動画の内容�
 
 1. **フロントエンドディレクトリに移動**:
    ```bash
-   cd app/front_end
+   cd app/frontend
    ```
 
 2. **依存関係のインストール**:

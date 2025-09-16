@@ -26,7 +26,7 @@
 ```
 ai-agent-hackathon-3/
 ├── app/
-│   ├── front_end/          # Reactフロントエンド
+│   ├── frontend/           # Reactフロントエンド
 │   │   ├── src/            # TypeScriptソースコード
 │   │   ├── public/         # 静的アセット
 │   │   └── build/          # ビルド成果物
@@ -143,7 +143,7 @@ gcloud functions deploy youtube-lm \
 #### 環境セットアップ
 
 ```bash
-cd app/front_end
+cd app/frontend
 
 # 依存関係インストール
 npm install
@@ -152,7 +152,7 @@ npm install
 #### ローカル開発サーバー
 
 ```bash
-cd app/front_end
+cd app/frontend
 
 # 開発サーバー起動（http://localhost:3000）
 npm start
@@ -161,7 +161,7 @@ npm start
 #### ビルド・デプロイ
 
 ```bash
-cd app/front_end
+cd app/frontend
 
 # プロダクションビルド
 npm run build
@@ -173,7 +173,7 @@ firebase deploy
 #### テスト・リント
 
 ```bash
-cd app/front_end
+cd app/frontend
 
 # テスト実行
 npm test
@@ -192,10 +192,10 @@ npx tsc --noEmit
 
 ### 設定ファイル
 
-- `app/front_end/src/config.ts`: フロントエンドの環境設定
+- `app/frontend/src/config.ts`: フロントエンドの環境設定
 - `app/back_end/requirements.txt`: Pythonパッケージ依存関係
-- `app/front_end/firebase.json`: Firebase Hosting設定
-- `app/front_end/tsconfig.json`: TypeScript設定
+- `app/frontend/firebase.json`: Firebase Hosting設定
+- `app/frontend/tsconfig.json`: TypeScript設定
 
 ### ドメインサービス
 
