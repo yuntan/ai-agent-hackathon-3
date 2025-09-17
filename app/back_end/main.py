@@ -32,7 +32,7 @@ if not os.environ.get("FUNCTION_TARGET") and not os.environ.get("GOOGLE_CLOUD_PR
 from domain.youtube import get_youtube_metadata
 from domain.transcript import get_transcript
 from domain.ai_service import generate_markdown, generate_html
-from domain.storage import upload_html
+from domain.storage import upload_html, upload_analysis_log
 import json
 from flask import Response
 
@@ -56,28 +56,154 @@ def analyze(request: Request):
     style = data.get('style')
 
     def generate():
-        yield "event: message\ndata: " + json.dumps({"status": "Fetching metadata..."}) + "\n\n"
-        metadata = get_youtube_metadata(youtube_url)
-        if not metadata:
-            yield "event: error\ndata: " + json.dumps({"error": "Failed to fetch metadata."}) + "\n\n"
-            return
+        # =================================================
+        # 分析ログ初期化
+        # =================================================
+        # 分析ログ用のデータを収集
+        analysis_log = {
+            "request": {
+                "youtube_url": youtube_url,
+                "style": style,
+                "timestamp": datetime.now().isoformat()
+            },
+            "processing_steps": [],
+            "results": {}
+        }
+        
+        try:
+            # =================================================
+            # ステップ1: YouTube メタデータ取得
+            # =================================================
+            yield "event: message\ndata: " + json.dumps({"status": "Fetching metadata..."}) + "\n\n"
+            metadata = get_youtube_metadata(youtube_url)
+            if not metadata:
+                # 分析ログ: メタデータ取得失敗を記録
+                analysis_log["processing_steps"].append({
+                    "step": "metadata_fetch",
+                    "status": "failed",
+                    "error": "Failed to fetch metadata",
+                    "timestamp": datetime.now().isoformat()
+                })
+                yield "event: error\ndata: " + json.dumps({"error": "Failed to fetch metadata."}) + "\n\n"
+                return
+            
+            # 分析ログ: メタデータ取得成功を記録
+            analysis_log["processing_steps"].append({
+                "step": "metadata_fetch",
+                "status": "success",
+                "timestamp": datetime.now().isoformat()
+            })
+            analysis_log["results"]["metadata"] = metadata
 
-        yield "event: message\ndata: " + json.dumps({"status": "Fetching transcript..."}) + "\n\n"
-        transcript = get_transcript(youtube_url)
-        if not transcript:
-            yield "event: error\ndata: " + json.dumps({"error": "Failed to fetch transcript."}) + "\n\n"
-            return
+            # =================================================
+            # ステップ2: トランスクリプト取得
+            # =================================================
+            yield "event: message\ndata: " + json.dumps({"status": "Fetching transcript..."}) + "\n\n"
+            transcript = get_transcript(youtube_url)
+            if not transcript:
+                # 分析ログ: トランスクリプト取得失敗を記録
+                analysis_log["processing_steps"].append({
+                    "step": "transcript_fetch",
+                    "status": "failed",
+                    "error": "Failed to fetch transcript",
+                    "timestamp": datetime.now().isoformat()
+                })
+                yield "event: error\ndata: " + json.dumps({"error": "Failed to fetch transcript."}) + "\n\n"
+                return
+            
+            # 分析ログ: トランスクリプト取得成功を記録
+            analysis_log["processing_steps"].append({
+                "step": "transcript_fetch",
+                "status": "success",
+                "timestamp": datetime.now().isoformat()
+            })
+            analysis_log["results"]["transcript"] = {
+                "length": len(transcript),
+                "preview": transcript[:200] + "..." if len(transcript) > 200 else transcript
+            }
 
-        yield "event: message\ndata: " + json.dumps({"status": "Generating summary..."}) + "\n\n"
-        markdown = generate_markdown(metadata, transcript)
+            # =================================================
+            # ステップ3: Markdown生成（AI要約）
+            # =================================================
+            yield "event: message\ndata: " + json.dumps({"status": "Generating summary..."}) + "\n\n"
+            markdown = generate_markdown(metadata, transcript)
+            
+            # 分析ログ: Markdown生成結果を記録
+            analysis_log["processing_steps"].append({
+                "step": "markdown_generation",
+                "status": "success",
+                "timestamp": datetime.now().isoformat()
+            })
+            analysis_log["results"]["markdown"] = {
+                "length": len(markdown),
+                "preview": markdown[:500] + "..." if len(markdown) > 500 else markdown
+            }
 
-        yield "event: message\ndata: " + json.dumps({"status": "Generating web page..."}) + "\n\n"
-        html_content = generate_html(markdown, style)
+            # =================================================
+            # ステップ4: HTML生成
+            # =================================================
+            yield "event: message\ndata: " + json.dumps({"status": "Generating web page..."}) + "\n\n"
+            html_content = generate_html(markdown, style)
+            
+            # 分析ログ: HTML生成結果を記録
+            analysis_log["processing_steps"].append({
+                "step": "html_generation",
+                "status": "success",
+                "timestamp": datetime.now().isoformat()
+            })
+            analysis_log["results"]["html"] = {
+                "length": len(html_content),
+                "preview": html_content[:500] + "..." if len(html_content) > 500 else html_content
+            }
 
-        yield "event: message\ndata: " + json.dumps({"status": "Uploading to cloud..."}) + "\n\n"
-        gcs_url = upload_html(html_content)
+            # =================================================
+            # ステップ5: Cloud Storage アップロード
+            # =================================================
+            yield "event: message\ndata: " + json.dumps({"status": "Uploading to cloud..."}) + "\n\n"
+            gcs_url, directory = upload_html(html_content)
+            
+            # 分析ログ: アップロード結果を記録
+            analysis_log["processing_steps"].append({
+                "step": "html_upload",
+                "status": "success",
+                "timestamp": datetime.now().isoformat()
+            })
+            analysis_log["results"]["upload"] = {
+                "url": gcs_url,
+                "directory": directory
+            }
 
-        yield "event: done\ndata: " + json.dumps({"url": gcs_url}) + "\n\n"
+            # =================================================
+            # 分析ログ保存処理（エラーが発生しても処理は続行）
+            # =================================================
+            try:
+                upload_analysis_log(analysis_log, directory)
+                logger.info("分析ログの保存が完了しました")
+            except Exception as e:
+                logger.warning(f"分析ログの保存に失敗しましたが、処理を続行します: {str(e)}")
+
+            yield "event: done\ndata: " + json.dumps({"url": gcs_url}) + "\n\n"
+
+        except Exception as e:
+            # =================================================
+            # エラー時の分析ログ出力処理
+            # =================================================
+            # 分析ログ: エラー情報を記録
+            analysis_log["processing_steps"].append({
+                "step": "error_occurred",
+                "status": "failed",
+                "error": str(e),
+                "timestamp": datetime.now().isoformat()
+            })
+            
+            # エラー発生時は途中まで収集したログをlogger.infoで出力
+            logger.info("=== エラー発生時の分析ログ ===")
+            logger.info(f"リクエスト情報: {json.dumps(analysis_log['request'], ensure_ascii=False, indent=2)}")
+            logger.info(f"処理ステップ: {json.dumps(analysis_log['processing_steps'], ensure_ascii=False, indent=2)}")
+            logger.info(f"収集結果: {json.dumps(analysis_log['results'], ensure_ascii=False, indent=2)}")
+            logger.info("=== 分析ログ終了 ===")
+            
+            yield "event: error\ndata: " + json.dumps({"error": str(e)}) + "\n\n"
 
     return Response(generate(), mimetype='text/event-stream')
 
