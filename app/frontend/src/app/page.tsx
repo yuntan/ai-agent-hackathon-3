@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -10,18 +10,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { StreamingDisplay } from '@/components/streaming-display';
 
 export default function Home() {
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [style, setStyle] = useState('default');
-  const [messages, setMessages] = useState<any[]>([]);
+  // const [messages, setMessages] = useState<any[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsStreaming(true);
-    setMessages([]);
+    // setMessages([]);
 
     const response = await fetch('http://localhost:8080/analyze', {
       method: 'POST',
@@ -45,7 +44,7 @@ export default function Home() {
         for (const line of lines) {
           if (line.startsWith('event: message')) {
             const data = JSON.parse(line.substring('event: message\ndata: '.length));
-            setMessages(prev => [...prev, { role: 'assistant', content: data.status }]);
+            // setMessages(prev => [...prev, { role: 'assistant', content: data.status }]);
           } else if (line.startsWith('event: done')) {
             const data = JSON.parse(line.substring('event: done\ndata: '.length));
             if (data.url) {
@@ -82,7 +81,6 @@ export default function Home() {
           {isStreaming ? 'Generating...' : 'Generate'}
         </Button>
       </form>
-      <StreamingDisplay messages={messages.map((m, i) => ({ id: String(i), ...m }))} />
     </main>
   );
 }
