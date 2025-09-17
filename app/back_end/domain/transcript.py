@@ -10,6 +10,12 @@ def get_transcript(url: str):
         'writeautomaticsub': True,
         'subtitleslangs': ['ja', 'en'],
         'outtmpl': os.path.join(output_dir, 'subtitles'),
+        # レート制限対策パラメータ
+        'sleep_interval': 2,  # リクエスト間の待機時間（秒）
+        'max_sleep_interval': 10,  # 最大待機時間（秒）
+        'sleep_interval_requests': 2,  # リクエスト毎の待機時間
+        'retries': 3,  # リトライ回数
+        'socket_timeout': 180,  # ソケットタイムアウト（秒）- 長い動画対応
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         try:
