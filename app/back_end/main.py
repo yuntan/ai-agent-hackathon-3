@@ -6,6 +6,7 @@ import functions_framework
 from flask import Request, jsonify
 import logging
 import os
+import traceback
 from datetime import datetime
 
 # 環境変数の読み込み（ローカル開発用のみ）
@@ -186,22 +187,46 @@ def analyze(request: Request):
 
         except Exception as e:
             # =================================================
-            # エラー時の分析ログ出力処理
+            # エラー時の詳細分析ログ出力処理
             # =================================================
+            
+            # エラー情報を詳細に記録
+            error_details = {
+                "error_message": str(e),
+                "error_type": type(e).__name__,
+                "stack_trace": traceback.format_exc(),
+                "current_step": len(analysis_log["processing_steps"]) + 1
+            }
+            
             # 分析ログ: エラー情報を記録
             analysis_log["processing_steps"].append({
                 "step": "error_occurred",
                 "status": "failed",
-                "error": str(e),
+                "error": error_details,
                 "timestamp": datetime.now().isoformat()
             })
             
-            # エラー発生時は途中まで収集したログをlogger.infoで出力
-            logger.info("=== エラー発生時の分析ログ ===")
-            logger.info(f"リクエスト情報: {json.dumps(analysis_log['request'], ensure_ascii=False, indent=2)}")
-            logger.info(f"処理ステップ: {json.dumps(analysis_log['processing_steps'], ensure_ascii=False, indent=2)}")
-            logger.info(f"収集結果: {json.dumps(analysis_log['results'], ensure_ascii=False, indent=2)}")
-            logger.info("=== 分析ログ終了 ===")
+            # エラー発生時の詳細ログ出力
+            logger.error("=== ❌ エラー発生 ===")
+            logger.error(f"エラータイプ: {error_details['error_type']}")
+            logger.error(f"エラーメッセージ: {error_details['error_message']}")
+            logger.error(f"推定発生ステップ: {error_details['current_step']}")
+            logger.error("=== 📋 処理状況 ===")
+            logger.error(f"完了済みステップ: {len(analysis_log['processing_steps'])}個")
+            logger.error(f"収集済みデータ: {list(analysis_log['results'].keys())}")
+            logger.error("=== 🔍 スタックトレース ===")
+            logger.error(f"{error_details['stack_trace']}")
+            logger.error("=== エラーログ終了 ===")
+            
+            # 分析ログも出力（デバッグ用）
+            try:
+                logger.info("=== 📊 分析ログ（デバッグ用） ===")
+                logger.info(f"リクエスト情報: {json.dumps(analysis_log['request'], ensure_ascii=False, indent=2)}")
+                logger.info(f"処理ステップ: {json.dumps(analysis_log['processing_steps'], ensure_ascii=False, indent=2)}")
+                logger.info(f"収集結果: {json.dumps(analysis_log['results'], ensure_ascii=False, indent=2)}")
+                logger.info("=== 分析ログ終了 ===")
+            except Exception as log_error:
+                logger.warning(f"分析ログの出力中にエラーが発生: {str(log_error)}")
             
             yield "event: error\ndata: " + json.dumps({"error": str(e)}) + "\n\n"
 
