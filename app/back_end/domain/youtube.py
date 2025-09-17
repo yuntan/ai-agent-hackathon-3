@@ -2,10 +2,15 @@ import yt_dlp
 
 def get_youtube_metadata(url: str):
     ydl_opts = {
-        'quiet': True,
-        'no_warnings': True,
-        'extract_flat': True,
-        'force_generic_extractor': True,
+        'quiet': True,  # ログ出力を抑制
+        'no_warnings': True,  # 警告メッセージを非表示
+        'extract_flat': True,  # プレイリストの基本情報のみ取得（高速化）
+        'force_generic_extractor': True,  # 汎用エクストラクター使用（仕様変更耐性）
+        'sleep_interval': 1,  # リクエスト間の待機時間（秒）
+        'max_sleep_interval': 5,  # 最大待機時間（秒）
+        'sleep_interval_requests': 1,  # リクエスト毎の待機時間
+        'retries': 3,  # リトライ回数
+        'socket_timeout': 180,  # ソケットタイムアウト（秒）- 長い動画対応
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         try:
