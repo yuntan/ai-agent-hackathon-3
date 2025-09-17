@@ -52,6 +52,16 @@ else:
 
 @functions_framework.http
 def analyze(request: Request):
+    # CORS対応（プリフライトリクエスト処理）
+    if request.method == 'OPTIONS':
+        headers = {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+            'Access-Control-Max-Age': '3600'
+        }
+        return ('', 204, headers)
+    
     data = request.get_json()
     youtube_url = data.get('youtube_url')
     style = data.get('style')
@@ -230,7 +240,11 @@ def analyze(request: Request):
             
             yield "event: error\ndata: " + json.dumps({"error": str(e)}) + "\n\n"
 
-    return Response(generate(), mimetype='text/event-stream')
+    # SSEレスポンスにCORSヘッダーを追加
+    response = Response(generate(), mimetype='text/event-stream')
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
 
 
 def analyze_csv(request: Request):
