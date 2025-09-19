@@ -11,6 +11,17 @@ def get_youtube_metadata(url: str):
         'sleep_interval_requests': 1,  # リクエスト毎の待機時間
         'retries': 3,  # リトライ回数
         'socket_timeout': 180,  # ソケットタイムアウト（秒）- 長い動画対応
+        
+        # Bot検出対策パラメータ
+        'extractor_args': {
+            'youtube': {
+                'player_client': ['android', 'web'],
+                'skip': ['dash', 'hls']
+            }
+        },
+        'headers': {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        }
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         try:
