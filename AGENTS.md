@@ -132,7 +132,7 @@ gcloud functions deploy youtube-lm \
   --runtime=python311 \
   --region=asia-northeast1 \
   --source=. \
-  --entry-point=analyze_youtube \
+  --entry-point=analyze \
   --trigger-http \
   --memory=1Gi \
   --timeout=540s
