@@ -178,7 +178,7 @@ gcloud services enable storage.googleapis.com
 ##### 初回デプロイ・更新デプロイ
 ```powershell
 # 新規デプロイまたは既存関数の更新（推奨）
-gcloud functions deploy analyze --gen2 --runtime=python311 --region=asia-northeast1 --source=. --entry-point=analyze_csv --trigger-http --memory=512Mi --timeout=540s
+gcloud functions deploy analyze --gen2 --runtime=python311 --region=asia-northeast1 --source=. --entry-point=analyze --trigger-http --memory=512Mi --timeout=540s
 ```
 
 ##### 完全な再デプロイ（問題がある場合のみ）
@@ -187,7 +187,7 @@ gcloud functions deploy analyze --gen2 --runtime=python311 --region=asia-northea
 gcloud functions delete analyze --region=asia-northeast1
 
 # 削除後の再デプロイ
-gcloud functions deploy analyze --gen2 --runtime=python311 --region=asia-northeast1 --source=. --entry-point=analyze_csv --trigger-http --memory=512Mi --timeout=540s
+gcloud functions deploy analyze --gen2 --runtime=python311 --region=asia-northeast1 --source=. --entry-point=analyze --trigger-http --memory=512Mi --timeout=540s
 ```
 
 ## 🧪 ローカルテスト方法
