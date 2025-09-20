@@ -233,6 +233,8 @@ Conventional Commitsに基づいたコミットメッセージフォーマット
 - **style**: コードスタイルの変更（フォーマット、セミコロン等）
 - **test**: テストの追加や修正
 - **perf**: パフォーマンス改善
+- **ci**: CI(Continuous Integration)構成の変更
+- cd: CD(Continuous Delivery)
 
 #### Domain（オプション）
 
