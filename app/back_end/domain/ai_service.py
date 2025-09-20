@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 import vertexai
@@ -25,6 +26,24 @@ def _load_prompt_template(filename: str) -> str:
     except Exception as e:
         raise Exception(f"プロンプトファイルの読み込みに失敗しました: {e}")
 
+def _extract_html_content(response_text: str) -> str:
+    """AI応答からHTMLコンテンツのみを抽出する"""
+    # <!DOCTYPE html>から</html>までを抽出
+    html_pattern = r'<!DOCTYPE html>.*?</html>'
+    match = re.search(html_pattern, response_text, re.DOTALL | re.IGNORECASE)
+    
+    if match:
+        return match.group(0)
+    
+    # パターンが見つからない場合は、<html>から</html>を試す
+    html_pattern = r'<html.*?</html>'
+    match = re.search(html_pattern, response_text, re.DOTALL | re.IGNORECASE)
+    
+    if match:
+        return match.group(0)
+    
+    return response_text
+
 def generate_markdown(metadata: dict, transcript: str) -> str:
     """Markdownテンプレートを使用して動画要約を生成する"""
     template = _load_prompt_template("generate_markdown.md")
@@ -50,4 +69,7 @@ def generate_html(markdown: str, style: str) -> str:
     )
     
     response = GenerativeModel(_model_name).generate_content(prompt)
-    return response.text
+    
+    # HTMLコンテンツのみを抽出してトリミング
+    html_content = _extract_html_content(response.text)
+    return html_content
