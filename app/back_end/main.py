@@ -161,8 +161,7 @@ def analyze(request: Request):
                 "timestamp": datetime.now().isoformat()
             })
             analysis_log["results"]["html"] = {
-                "length": len(html_content),
-                "content": html_content
+                "length": len(html_content)
             }
 
             # =================================================
