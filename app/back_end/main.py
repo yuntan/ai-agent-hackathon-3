@@ -8,6 +8,7 @@ import logging
 import os
 import traceback
 from datetime import datetime
+import json
 
 # 環境変数の読み込み（ローカル開発用のみ）
 # Cloud Functions実行環境では FUNCTION_TARGET 環境変数が自動設定される
@@ -36,7 +37,7 @@ from flask import Response
 
 
 # ログ設定
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 # 環境変数の確認
@@ -63,6 +64,10 @@ def analyze(request: Request):
     data = request.get_json()
     youtube_url = data.get('youtube_url')
     style = data.get('style')
+
+    logger.info(f"BEGIN /analyze")
+    logger.info(f"youtube_url = '{youtube_url}'")
+    logger.info(f"style = {style}")
 
     def generate():
         # =================================================
@@ -95,6 +100,10 @@ def analyze(request: Request):
                 })
                 yield "event: error\ndata: " + json.dumps({"error": "Failed to fetch metadata."}) + "\n\n"
                 return
+
+            # logger.info(f"metadata = {json.dumps(metadata, ensure_ascii=False)}")
+            # with open("metadata.json", "w") as f:
+            #     json.dump(metadata, f)
             
             # 分析ログ: メタデータ取得成功を記録
             analysis_log["processing_steps"].append({
@@ -108,7 +117,7 @@ def analyze(request: Request):
             # ステップ2: トランスクリプト取得
             # =================================================
             yield "event: message\ndata: " + json.dumps({"status": "Fetching transcript..."}) + "\n\n"
-            transcript = get_transcript(youtube_url)
+            transcript = get_transcript(youtube_url, "ja")
             if not transcript:
                 # 分析ログ: トランスクリプト取得失敗を記録
                 analysis_log["processing_steps"].append({
