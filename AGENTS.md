@@ -216,7 +216,7 @@ Conventional Commitsに基づいたコミットメッセージフォーマット
 #### フォーマット
 
 ```
-<type>: <subject>
+<type>(<domain>): <subject>
 
 <body>
 ```
@@ -234,25 +234,32 @@ Conventional Commitsに基づいたコミットメッセージフォーマット
 - **test**: テストの追加や修正
 - **perf**: パフォーマンス改善
 
+#### Domain（オプション）
+
+- frontend: `app/frontend` の変更
+- backend: `app/back_end` の変更
+- ai: `AGENTS.md` 等AI指示ファイルの変更
+- deps: パッケージの依存関係関連の変更
+
 #### 例
 
 ```bash
 # 新機能追加
-feat: YouTube URL入力フォームを追加
+feat(frontend): YouTube URL入力フォームを追加
 
 # バグ修正
-fix: トランスクリプト取得エラーのハンドリングを修正
+fix(backend): トランスクリプト取得エラーのハンドリングを修正
 
 # 依存関係更新
-chore: パッケージの依存関係を更新
+chore(deps): パッケージの依存関係を更新
 - react: 19.1.0 → 19.1.1
 - @types/node: ^20 → ^24
 
 # ファイル追加
-add: AI分析用のプロンプトテンプレートを追加
+add(ai): AI分析用のプロンプトテンプレートを追加
 
 # 機能更新
-update: Gemini APIのレスポンス処理を改善
+update(backend): Gemini APIのレスポンス処理を改善
 ```
 
 #### 注意事項
