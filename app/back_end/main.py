@@ -128,7 +128,7 @@ def analyze(request: Request):
             })
             analysis_log["results"]["transcript"] = {
                 "length": len(transcript),
-                "preview": transcript[:200] + "..." if len(transcript) > 200 else transcript
+                "content": transcript
             }
 
             # =================================================
@@ -145,7 +145,7 @@ def analyze(request: Request):
             })
             analysis_log["results"]["markdown"] = {
                 "length": len(markdown),
-                "preview": markdown[:500] + "..." if len(markdown) > 500 else markdown
+                "content": markdown
             }
 
             # =================================================
@@ -162,7 +162,7 @@ def analyze(request: Request):
             })
             analysis_log["results"]["html"] = {
                 "length": len(html_content),
-                "preview": html_content[:500] + "..." if len(html_content) > 500 else html_content
+                "content": html_content
             }
 
             # =================================================
