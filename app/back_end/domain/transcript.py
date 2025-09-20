@@ -6,7 +6,6 @@ import shutil
 
 import yt_dlp
 
-logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 def get_transcript(url: str, lang: str):
