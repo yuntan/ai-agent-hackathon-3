@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from 'react';
+import { Clipboard } from 'lucide-react';
+
 import {
   Select,
   SelectContent,
@@ -9,22 +11,81 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Clipboard } from 'lucide-react';
 
 export default function Home() {
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [style, setStyle] = useState('default');
   // const [messages, setMessages] = useState<any[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [isFetchingInfo, setIsFetchingInfo] = useState(false);
+  const [videoInfo, setVideoInfo] = useState<{ id: string; title: string; channelTitle: string; thumbnail_url: string } | null>(null);
+
+  const extractVideoId = (input: string): string | null => {
+    const trimmed = input.trim();
+    // Direct video ID (11 chars typically)
+    if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+    try {
+      const url = new URL(trimmed);
+      // youtu.be/<id>
+      if (url.hostname.includes('youtu.be')) {
+        const id = url.pathname.split('/').filter(Boolean)[0];
+        return id || null;
+      }
+      // youtube.com/watch?v=<id>
+      if (url.searchParams.get('v')) return url.searchParams.get('v');
+      // youtube.com/embed/<id>
+      if (url.pathname.includes('/embed/')) {
+        const parts = url.pathname.split('/');
+        const idx = parts.indexOf('embed');
+        if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
 
   const handlePasteFromClipboard = async () => {
     try {
       const text = await navigator.clipboard.readText();
       if (text) {
         setYoutubeUrl(text.trim());
+        const id = extractVideoId(text);
+        setIsFetchingInfo(true);
+        setVideoInfo(null);
+        if (!id) {
+          setIsFetchingInfo(false);
+          return;
+        }
+        const res = await fetch(`/api/yt-metadata?videoId=${encodeURIComponent(id)}`);
+        if (!res.ok) {
+          setIsFetchingInfo(false);
+          return;
+        }
+        const data = await res.json();
+        const thumbs = data.thumbnails || {};
+        const order = ['maxres', 'standard', 'high', 'medium', 'default'];
+        let thumbUrl: string | null = null;
+        for (const key of order) {
+          if (thumbs[key]?.url) { thumbUrl = thumbs[key].url; break; }
+        }
+        if (!thumbUrl) {
+          const thumbsTyped: Record<string, { url: string; width?: number; height?: number }> = thumbs;
+          const firstKey = Object.keys(thumbsTyped)[0];
+          const first = firstKey ? thumbsTyped[firstKey] : undefined;
+          if (first?.url) thumbUrl = first.url;
+        }
+        setVideoInfo({
+          id: data.id,
+          title: data.title ?? '',
+          channelTitle: data.channelTitle ?? '',
+          thumbnail_url: thumbUrl ?? '',
+        });
+        setIsFetchingInfo(false);
       }
     } catch (error) {
       console.error('Failed to read clipboard:', error);
+      setIsFetchingInfo(false);
     }
   };
 
@@ -99,7 +160,30 @@ export default function Home() {
         {youtubeUrl && (
           <p className="text-sm text-gray-500 break-all">{youtubeUrl}</p>
         )}
-        <Button type="submit" disabled={isStreaming}>
+
+        {(isFetchingInfo || videoInfo) && (
+          <div className="w-full border border-gray-200 rounded-md p-3 flex gap-3 items-start">
+            {videoInfo ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={videoInfo.thumbnail_url}
+                  alt={videoInfo.title}
+                  width={96}
+                  height={64}
+                  className="w-24 h-16 object-cover rounded"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">{videoInfo.title}</p>
+                  <p className="text-xs text-gray-500 truncate">{videoInfo.channelTitle}</p>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-gray-500">Loading video info...</p>
+            )}
+          </div>
+        )}
+        <Button type="submit" disabled={isStreaming || isFetchingInfo || !videoInfo}>
           {isStreaming ? 'Generating...' : 'Generate'}
         </Button>
       </form>
