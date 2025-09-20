@@ -1,12 +1,9 @@
 import logging
 
 import yt_dlp
-import logging
+
 
 # ロガーの設定
-logger = logging.getLogger(__name__)
-
-
 logger = logging.getLogger(__name__)
 
 
