@@ -4,19 +4,16 @@ def get_youtube_metadata(url: str):
     ydl_opts = {
         'quiet': True,  # ログ出力を抑制
         'no_warnings': True,  # 警告メッセージを非表示
-        'extract_flat': True,  # プレイリストの基本情報のみ取得（高速化）
-        'force_generic_extractor': True,  # 汎用エクストラクター使用（仕様変更耐性）
-        'sleep_interval': 1,  # リクエスト間の待機時間（秒）
-        'max_sleep_interval': 5,  # 最大待機時間（秒）
-        'sleep_interval_requests': 1,  # リクエスト毎の待機時間
+        'sleep_interval': 1,  # ダウンロード間の待機時間（秒）
+        'max_sleep_interval': 5,  # 最大待機時間（秒）- sleep_intervalとの組み合わせでランダム待機
         'retries': 3,  # リトライ回数
         'socket_timeout': 180,  # ソケットタイムアウト（秒）- 長い動画対応
         
-        # Bot検出対策パラメータ
+        # Bot検出対策パラメータ（改善版）
         'extractor_args': {
             'youtube': {
                 'player_client': ['android', 'web'],
-                'skip': ['dash', 'hls']
+                'skip': ['dash', 'hls'],  # DASH/HLSマニフェストをスキップ
             }
         },
         'headers': {
@@ -26,14 +23,24 @@ def get_youtube_metadata(url: str):
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         try:
             info = ydl.extract_info(url, download=False)
+            if not info:
+                print("Error: No information extracted from URL")
+                return None
+                
             return {
-                'title': info.get('title'),
-                'description': info.get('description'),
-                'thumbnail': info.get('thumbnail'),
-                'duration': info.get('duration'),
-                'channel': info.get('channel'),
+                'title': info.get('title', 'Unknown Title'),
+                'description': info.get('description', ''),
+                'thumbnail': info.get('thumbnail', ''),
+                'duration': info.get('duration', 0),
+                'channel': info.get('channel', 'Unknown Channel'),
             }
         except yt_dlp.utils.DownloadError as e:
-            print(f"Error fetching metadata: {e}")
+            print(f"yt-dlp Download Error: {e}")
+            return None
+        except yt_dlp.utils.ExtractorError as e:
+            print(f"yt-dlp Extractor Error: {e}")
+            return None
+        except Exception as e:
+            print(f"Unexpected error fetching metadata: {e}")
             return None
 
