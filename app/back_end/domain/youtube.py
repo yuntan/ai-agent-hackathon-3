@@ -1,4 +1,8 @@
 import yt_dlp
+import logging
+
+# ロガーの設定
+logger = logging.getLogger(__name__)
 
 def get_youtube_metadata(url: str):
     ydl_opts = {
@@ -24,7 +28,7 @@ def get_youtube_metadata(url: str):
         try:
             info = ydl.extract_info(url, download=False)
             if not info:
-                print("Error: No information extracted from URL")
+                logger.error(f"URLから情報を取得できませんでした: {url}")
                 return None
                 
             return {
@@ -35,12 +39,12 @@ def get_youtube_metadata(url: str):
                 'channel': info.get('channel', 'Unknown Channel'),
             }
         except yt_dlp.utils.DownloadError as e:
-            print(f"yt-dlp Download Error: {e}")
+            logger.error(f"yt-dlp Download Error - URL: {url}, エラー: {e}")
             return None
         except yt_dlp.utils.ExtractorError as e:
-            print(f"yt-dlp Extractor Error: {e}")
+            logger.error(f"yt-dlp Extractor Error - URL: {url}, エラー: {e}")
             return None
         except Exception as e:
-            print(f"Unexpected error fetching metadata: {e}")
+            logger.error(f"予期しないエラー - URL: {url}, エラー: {e}")
             return None
 
