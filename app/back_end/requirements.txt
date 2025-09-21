@@ -5,7 +5,6 @@ functions-framework==3.*
 flask==3.*
 
 # Google Cloud client libraries
-google-cloud-firestore==2.*
 google-cloud-storage==2.*
 google-cloud-logging==3.*
 
@@ -13,18 +12,19 @@ google-cloud-logging==3.*
 python-dotenv==1.*
 
 # Testing
-pytest==7.*
-pytest-cov==4.*
+# pytest==7.*
+# pytest-cov==4.*
 
 # Linter and formatter
-flake8==6.*
-black==23.*
+# flake8==6.*
+# black==23.*
 
 # Other commonly used libraries
-requests==2.*
-pydantic==2.*
-pandas==2.*
-yt-dlp
+# requests==2.*
+# pydantic==2.*
+
+# YouTube downloading library
+yt-dlp==2025.*
 
 # AI and machine learning
 google-cloud-aiplatform==1.*

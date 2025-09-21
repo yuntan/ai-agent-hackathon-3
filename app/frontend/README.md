@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# YouTubeLM (Firebase App Hosting)
 
-## Getting Started
+## 開発
 
-First, run the development server:
+### セットアップ
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```sh
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 環境変数 (`.env`)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `YOUTUBE_API_KEY`: YouTube APIキー
+- `NEXT_PUBLIC_API_BASE_URL`: バックエンドAPIのベースURL (例: `http://localhost:8080`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### コマンド
 
-## Learn More
+`package.json` を参照。
 
-To learn more about Next.js, take a look at the following resources:
+- `pnpm dev`
+- `pnpm build`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## デプロイ
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+GitHub のCD設定で Firebase App Hosting に自動デプロイされる。
 
-## Deploy on Vercel
+### 環境変数の設定
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```sh
+firebase apphosting:secrets:set youtubelm-youtube-api-key
+# シークレットを入力
+# 環境変数名を入力： `YOUTUBE_API_KEY`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+firebase apphosting:secrets:set youtubelm-api-base-url
+# シークレットを入力
+# 環境変数名を入力： `NEXT_PUBLIC_API_BASE_URL`
+```
