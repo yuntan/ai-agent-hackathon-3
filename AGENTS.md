@@ -24,17 +24,9 @@
 ```
 ai-agent-hackathon-3/
 ├── app/
-│   ├── frontend/           # Next.jsフロントエンド
-│   ├── backend/            # Flaskバックエンド
-│   │   ├── main.py         # Cloud Functions エントリーポイント
-│   │   └── domain/         # ドメインロジック
-│   │       ├── youtube/    # YouTube処理（URLProcessor、MetadataFetcher）
-│   │       ├── transcript/ # トランスクリプト取得（TranscriptFetcher）
-│   │       ├── ai_service/ # AI分析（MarkdownGenerator、HTMLGenerator）
-│   │       ├── template/   # HTMLテンプレート処理（TemplateEmbedder）
-│   │       └── storage/    # ストレージ操作（StorageUploader）
-│   └── testData/           # テスト用データ
-└── docs/                   # プロジェクト文書
+│   ├── frontend/   # Next.js フロントエンド
+│   └── backend/    # Flask バックエンド
+└── docs/           # プロジェクト文書
 ```
 
 ### データフロー
@@ -76,7 +68,7 @@ Conventional Commitsに基づいたコミットメッセージフォーマット
 - **test**: テストの追加や修正
 - **perf**: パフォーマンス改善
 - **ci**: CI(Continuous Integration)構成の変更
-- cd: CD(Continuous Delivery)
+- **cd**: CD(Continuous Delivery)
 
 #### Domain（オプション）
 
