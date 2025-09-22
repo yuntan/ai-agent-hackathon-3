@@ -229,7 +229,7 @@ export default function Home() {
               alt={videoInfo.title}
               width={96}
               height={54}
-              className="w-24 h-16 object-cover rounded"
+              className="w-24 h-[54px] object-cover rounded"
             />
             <div className="min-w-0">
               <p className="text-sm font-medium text-gray-900 text-wrap">{videoInfo.title}</p>
